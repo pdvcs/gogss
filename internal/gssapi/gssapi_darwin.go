@@ -67,8 +67,19 @@ var (
 	_gss_release_name       func(minorStatus *uint32, inputName *uintptr) uint32
 	_gss_release_buffer     func(minorStatus *uint32, buffer *gssBufferDesc) uint32
 	_gss_display_status     func(minorStatus *uint32, statusValue uint32, statusType int, mechType *gssOIDDesc, messageContext *uint32, statusString *gssBufferDesc) uint32
+)
 
-	oidHostbasedService *gssOIDDesc
+// GSS_C_NT_HOSTBASED_SERVICE OID: 1.3.6.1.5.6.2 (RFC 2743 §4), DER-encoded.
+// Hardcoded to avoid a purego.Dlsym call and the unsafe uintptr→Pointer
+// conversion that would otherwise trigger go vet's unsafeptr check.
+// Package-level variables are never moved by the GC, so the elements pointer
+// is permanently stable.
+var (
+	oidHostbasedServiceElements = [6]byte{0x2b, 0x06, 0x01, 0x05, 0x06, 0x02}
+	oidHostbasedService         = &gssOIDDesc{
+		length:   6,
+		elements: unsafe.Pointer(&oidHostbasedServiceElements[0]),
+	}
 )
 
 func initGSS() error {
@@ -85,17 +96,6 @@ func initGSS() error {
 		purego.RegisterLibFunc(&_gss_release_name, handle, "gss_release_name")
 		purego.RegisterLibFunc(&_gss_release_buffer, handle, "gss_release_buffer")
 		purego.RegisterLibFunc(&_gss_display_status, handle, "gss_display_status")
-
-		// Resolve GSS_C_NT_HOSTBASED_SERVICE (a global gss_OID variable)
-		addr, err := purego.Dlsym(handle, "GSS_C_NT_HOSTBASED_SERVICE")
-		if err == nil {
-			// In GSS-API, GSS_C_NT_HOSTBASED_SERVICE is a gss_OID, which is a pointer to gss_OID_desc.
-			// So addr points to a pointer to gss_OID_desc.
-			oidHostbasedService = *(**gssOIDDesc)(unsafe.Pointer(addr))
-		}
-		// oidHostbasedService may remain nil if the symbol cannot be resolved;
-		// gss_import_name treats a nil OID as GSS_C_NO_OID (mechanism default),
-		// which works correctly with SPNEGO on macOS.
 	})
 	return gssLibErr
 }

@@ -35,9 +35,8 @@ func TestGSSAPICompatibility(t *testing.T) {
 		t.Error("gss_display_status symbol not loaded")
 	}
 
-	// Verify that the OID for host-based services was resolved
 	if oidHostbasedService == nil {
-		t.Log("GSS_C_NT_HOSTBASED_SERVICE OID not resolved (optional on macOS)")
+		t.Error("GSS_C_NT_HOSTBASED_SERVICE OID is nil")
 	}
 }
 

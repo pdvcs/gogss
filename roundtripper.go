@@ -27,7 +27,16 @@ type gssClient interface {
 	Close() error
 }
 
-// Transport is an http.RoundTripper that handles SPNEGO authentication.
+// Transport is an [http.RoundTripper] that transparently handles SPNEGO
+// (Kerberos) authentication using the macOS GSS.framework.
+//
+// The zero value is ready to use and wraps [http.DefaultTransport]. Set [Transport.Base]
+// to wrap a custom transport instead.
+//
+// Requests with bodies are retried only when [http.Request.GetBody] is set.
+// Requests created with [http.NewRequest] from a [strings.Reader], [bytes.Reader],
+// or [bytes.Buffer] get this automatically. A streaming body without GetBody
+// returns an error if authentication requires a retry.
 type Transport struct {
 	// Base is the underlying RoundTripper. If nil, http.DefaultTransport is used.
 	Base http.RoundTripper

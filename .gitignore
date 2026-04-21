@@ -1,0 +1,8 @@
+*.test
+/gssdemo
+
+.vscode/
+.idea/
+*.iml
+
+*~
